@@ -127,7 +127,7 @@ export function runContentChecks({
           .slice(0, 5)
           .map((f) => `${f.path}:${f.line} (${f.name})`)
           .join(', ') + (n > 5 ? ` +${n - 5} more` : '')
-      : `Scanned ${scannedCount} files (max 40). Heuristic only.`,
+      : `Scanned ${scannedCount} files (max 100). Heuristic only.`,
   })
 
   return out
