@@ -44,7 +44,7 @@ export default function App() {
   return (
     <div>
       <div className="header">
-        <h1>🚢 shipcheck</h1>
+        <h1>shipcheck</h1>
         {repo && (
           <button onClick={run} disabled={busy}>
             {busy ? 'Checking…' : 'Re-check'}
