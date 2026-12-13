@@ -4,6 +4,8 @@ import { getToken } from './lib/storage.js'
 import { analyze } from './lib/analyze.js'
 import CheckList from './components/CheckList.jsx'
 import SettingsPanel from './components/SettingsPanel.jsx'
+import { calculateScore } from './lib/score.js'
+import { formatMarkdownReport } from './lib/report.js'
 
 export default function App() {
   const [repo, setRepo] = useState(undefined) // undefined = loading, null = not a repo page
@@ -11,6 +13,7 @@ export default function App() {
   const [truncated, setTruncated] = useState(false)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const run = useCallback(async () => {
     setError(null)
@@ -40,7 +43,15 @@ export default function App() {
   }, [run])
 
   const count = (s) => (results ? results.filter((r) => r.status === s).length : 0)
+  const health = calculateScore(results, truncated)
 
+  const handleCopy = async () => {
+    if (!repo || !results) return
+    const md = formatMarkdownReport(repo, results, health)
+    await navigator.clipboard.writeText(md)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1800)
+  }
   return (
     <div>
       <div className="header">
@@ -63,7 +74,23 @@ export default function App() {
 
       {results && (
         <>
-          <p className="repo-name">{repo.owner}/{repo.repo}</p>
+          <div className="repo-bar">
+            <p className="repo-name">{repo.owner}/{repo.repo}</p>
+            <button className="copy-btn" onClick={handleCopy}>
+              {copied ? 'Copied!' : 'Copy Markdown'}
+            </button>
+          </div>
+          {health && (
+            <div className={`score-card grade-${health.grade.toLowerCase()}`}>
+              <div className="grade-badge">{health.grade}</div>
+              <div className="score-meta">
+                <strong>{health.score}/100 · {health.label}</strong>
+                <small>
+                  {health.limited ? 'Partial scan (large repo)' : 'Ship readiness score'}
+                </small>
+              </div>
+            </div>
+          )}
           <div className="pills">
             <span className="pill pass">{count('pass')} passed</span>
             <span className="pill warn">{count('warn')} warnings</span>

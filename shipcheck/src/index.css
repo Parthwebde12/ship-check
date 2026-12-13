@@ -54,9 +54,17 @@ p { margin: 8px 0; }
   border-bottom: 1px solid var(--border);
 }
 
+.repo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
 .repo-name {
   display: inline-block;
-  margin: 12px 0 8px;
+  margin: 0;
   padding: 3px 8px;
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 12px;
@@ -64,6 +72,78 @@ p { margin: 8px 0; }
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy-btn {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Health Score */
+.score-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.grade-badge {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.score-card.grade-a .grade-badge,
+.score-card.grade-b .grade-badge {
+  background: var(--pass-bg);
+  color: var(--pass);
+}
+
+.score-card.grade-c .grade-badge {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.score-card.grade-d .grade-badge,
+.score-card.grade-f .grade-badge {
+  background: var(--fail-bg);
+  color: var(--fail);
+}
+
+.score-meta strong {
+  display: block;
+  font-size: 13px;
+}
+
+.score-meta small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* Summary */
