@@ -4,6 +4,8 @@ import { getToken } from './lib/storage.js'
 import { analyze } from './lib/analyze.js'
 import CheckList from './components/CheckList.jsx'
 import SettingsPanel from './components/SettingsPanel.jsx'
+import ScoreGauge from './components/ScoreGauge.jsx'
+import EmptyState from './components/EmptyState.jsx'
 import { calculateScore } from './lib/score.js'
 import { formatMarkdownReport } from './lib/report.js'
 
@@ -14,6 +16,9 @@ export default function App() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [issuesOnly, setIssuesOnly] = useState(false)
+  const [toast, setToast] = useState(null)
 
   const run = useCallback(async () => {
     setError(null)
@@ -44,66 +49,88 @@ export default function App() {
 
   const count = (s) => (results ? results.filter((r) => r.status === s).length : 0)
   const health = calculateScore(results, truncated)
+  const totalIssues = results ? results.filter((r) => r.status !== 'pass').length : 0
 
   const handleCopy = async () => {
     if (!repo || !results) return
     const md = formatMarkdownReport(repo, results, health)
     await navigator.clipboard.writeText(md)
     setCopied(true)
-    window.setTimeout(() => setCopied(false), 1800)
+    setToast({ message: 'Report copied', type: 'success' })
+    window.setTimeout(() => {
+      setCopied(false)
+      setToast(null)
+    }, 1800)
   }
+
   return (
-    <div>
+    <div className="app">
       <div className="header">
         <h1>shipcheck</h1>
-        {repo && (
-          <button onClick={run} disabled={busy}>
-            {busy ? 'Checking…' : 'Re-check'}
-          </button>
-        )}
+        <div className="header-right">
+          <SettingsPanel
+            open={settingsOpen}
+            onClose={setSettingsOpen}
+            onChange={run}
+          />
+          {repo && (
+            <button onClick={run} disabled={busy} className="recheck-btn">
+              {busy ? 'Checking…' : 'Re-check'}
+            </button>
+          )}
+        </div>
       </div>
 
-      {error && <p className="error">{error}</p>}
-      {!error && repo === undefined && <p>Loading…</p>}
-      {!error && repo === null && (
-        <p>Open a GitHub repository page, then click again.</p>
+      {toast && (
+        <div className={`toast toast-${toast.type}`} role="status" aria-label={toast.message}>
+          {toast.message}
+        </div>
       )}
+
+      {error && <p className="error">{error}</p>}
+      {!error && repo === undefined && <EmptyState type="loading" />}
+      {!error && repo === null && <EmptyState type="notRepo" />}
       {!error && repo && !results && (
-        <p>Checking {repo.owner}/{repo.repo}…</p>
+        <EmptyState type="loading" message={`Checking ${repo.owner}/${repo.repo}…`} />
       )}
 
       {results && (
         <>
           <div className="repo-bar">
             <p className="repo-name">{repo.owner}/{repo.repo}</p>
-            <button className="copy-btn" onClick={handleCopy}>
+            <button className="copy-btn" onClick={handleCopy} title="Copy markdown report">
               {copied ? 'Copied!' : 'Copy Markdown'}
             </button>
           </div>
           {health && (
-            <div className={`score-card grade-${health.grade.toLowerCase()}`}>
-              <div className="grade-badge">{health.grade}</div>
-              <div className="score-meta">
-                <strong>{health.score}/100 · {health.label}</strong>
-                <small>
-                  {health.limited ? 'Partial scan (large repo)' : 'Ship readiness score'}
-                </small>
-              </div>
-            </div>
+            <ScoreGauge
+              score={health.score}
+              grade={health.grade}
+              label={health.label}
+              limited={health.limited}
+            />
           )}
           <div className="pills">
             <span className="pill pass">{count('pass')} passed</span>
             <span className="pill warn">{count('warn')} warnings</span>
             <span className="pill fail">{count('fail')} failed</span>
           </div>
-          <CheckList results={results} />
+          {totalIssues > 0 && (
+            <button
+              className="toggle-issues"
+              onClick={() => setIssuesOnly(!issuesOnly)}
+              aria-pressed={issuesOnly}
+            >
+              {issuesOnly ? 'Show all checks' : `Show only issues (${totalIssues})`}
+            </button>
+          )}
+          <CheckList results={results} issuesOnly={issuesOnly} />
           {truncated && (
-            <p className="error">Repo is very large, so results may be incomplete.</p>
+            <p className="banner-info">Repo is very large, so results may be incomplete.</p>
           )}
         </>
       )}
-
-      <SettingsPanel onChange={run} />
     </div>
   )
 }
+
